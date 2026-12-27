@@ -695,14 +695,18 @@ class ProfessionalRuntime:
                 except Exception:
                     logger.exception("Catalog worker failure")
                     await asyncio.sleep(1)
+            preparing = False
             try:
-                await self.packages.advance_pending()
+                packages = await self.packages.advance_pending()
+                preparing = any(package["status"] == "preparing" for package in packages)
             except asyncio.CancelledError:
                 raise
             except Exception:
                 logger.exception("Research package preparation failed")
             if not jobs:
-                await asyncio.sleep(0.25)
+                # Each pass reads every job and package. Four a second is for work in hand;
+                # with none, a new request waits at most two seconds.
+                await asyncio.sleep(0.25 if preparing else 2)
 
     async def jobs_loop(self):
         last_recovery = 0.0

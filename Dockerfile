@@ -19,5 +19,5 @@ RUN groupadd --gid 10001 tidebench && useradd --uid 10001 --gid tidebench --no-c
 USER tidebench
 ENV PATH="/app/.venv/bin:$PATH" TIDEBENCH_DATA_DIR="/app/data" TIDEBENCH_BIND="0.0.0.0" TIDEBENCH_PORT="8000"
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
+HEALTHCHECK --interval=60s --start-period=30s --start-interval=3s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
 CMD ["python", "-m", "tidebench"]
