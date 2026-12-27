@@ -1,6 +1,8 @@
 import time
 from decimal import Decimal
+from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from tidebench.config import Settings
 from tidebench.main import create_app
@@ -143,3 +145,12 @@ def test_resumable_queued_job_uses_captured_snapshot(tmp_path):
         recovered = wait_for_run(client, completed["id"])
         assert recovered["status"] == "completed"
         assert recovered["result"] == completed["result"]
+
+
+def test_page_names_no_file_system_can_hold_are_not_found(tmp_path):
+    if not (Path(__file__).resolve().parents[1] / "frontend" / "dist").is_dir():
+        pytest.skip("the interface is not built")
+    with TestClient(create_app(settings(tmp_path, worker_enabled=False))) as client:
+        assert client.get("/" + "a" * 300).status_code == 404
+        assert client.get("/a%00b").status_code == 404
+        assert client.get("/research").status_code == 200

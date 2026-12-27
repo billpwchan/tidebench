@@ -637,8 +637,13 @@ def _build_app(settings, market, store):
         def spa(path: str):
             if path.startswith("api/"):
                 raise DeskError("not_found", "This API endpoint does not exist.", 404)
-            candidate = (frontend / path).resolve()
-            if candidate.is_relative_to(frontend.resolve()) and candidate.is_file():
+            try:
+                candidate = (frontend / path).resolve()
+                found = candidate.is_relative_to(frontend.resolve()) and candidate.is_file()
+            except (OSError, ValueError) as error:
+                # a name no file system can hold: longer than it allows, or with a null byte
+                raise DeskError("not_found", "This page does not exist.", 404) from error
+            if found:
                 return FileResponse(candidate)
             return FileResponse(frontend / "index.html")
 
